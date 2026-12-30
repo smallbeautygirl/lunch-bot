@@ -17,7 +17,6 @@ from .horoscope import generate_horoscope
 from .mafalda import fetch_mafalda_reading
 from .morning_card import HoroscopeContext, build_morning_card, stock_line
 from .optional import or_none
-from .roles import read_member_roles, role_mixes
 from .sign_sources import collect_sources
 from .stocks import TAIEX, fetch_overseas, fetch_stock
 from .teams import (
@@ -41,12 +40,7 @@ def build_morning_payload(day: date, *, with_recap: bool = False) -> dict:
     tang = or_none(fetch_weekly_reading, day)
     mafalda = or_none(fetch_mafalda_reading, day, signs)
     sources = collect_sources(signs, tang, mafalda)
-    fortunes = generate_horoscope(
-        day=day,
-        sources=sources,
-        market_lines=market_lines,
-        mixes=role_mixes(members, read_member_roles()),
-    )
+    fortunes = generate_horoscope(day=day, sources=sources, market_lines=market_lines)
     context = HoroscopeContext(members=members, tang=tang, mafalda=mafalda)
     # Fetched even when left out, so a dry run still shows the token works.
     recap = or_none(fetch_group_recap, day) or []

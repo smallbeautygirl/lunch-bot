@@ -5,7 +5,6 @@ from datetime import date
 from pydantic import BaseModel
 
 from .claude import ask_claude
-from .roles import ROLE_SCENES
 from .sign_sources import MAX_STARS, MIN_STARS, SignSources
 from .zodiac import ZODIAC_SIGNS
 
@@ -17,19 +16,8 @@ FRESHNESS_RULES = (
     "也不要寫咖啡。每個星座的角度都要不一樣，"
     "整張卡最多只有一個星座提到今天星期幾（週一收心、週五快放假之類），其他不要提。"
 )
-# Only what linkervision.com says publicly: this repo and its Actions logs are
-# public, so no customer, project or internal service names belong here.
-WORKPLACE_CONTEXT = (
-    "讀者是 Linker Vision 的同事，做視覺 AI 平台（Linker AI Nexa）："
-    "Mirra 合成資料、DataVerse 模型訓練、Observ 大規模 VLM 部署，"
-    "應用在智慧城市、捷運機場港口等關鍵基礎設施、工廠和數位分身，"
-    "和 NVIDIA 合作很深。群組裡有 BD、PM、FAE、RD、DevOps 和 RD 主管，"
-    "內容要貼近他們各自的職位，不要每個人都寫成在跑 GPU。"
-    "公司用 Teams 溝通（不是 Slack）。"
-    "偶爾提到產品名就好，不要每則都提，也不要編造客戶或案子名稱。"
-)
 # A concrete prediction that doesn't happen reads as "not accurate"; advice
-# and if-then framing keep the workplace flavour without being falsifiable.
+# and if-then framing can't be proven wrong by lunchtime.
 FRAMING_RULES = (
     "用建議或「如果……就……」的口吻寫（今天適合……、如果遇到……就……），"
     "不要斷言今天一定會發生的具體事件（例如「主管會稱讚你」）。"
@@ -76,28 +64,19 @@ def _source_lines(sources: dict[str, SignSources]) -> list[str]:
     return [SOURCE_RULES, *(source_line(sign, s) for sign, s in sources.items())]
 
 
-def _role_lines(mixes: dict[str, str]) -> list[str]:
-    if not mixes:
-        return []
-    return [
-        ROLE_SCENES,
-        "各星座成員的角色：" + "；".join(f"{s}：{m}" for s, m in mixes.items()),
-    ]
-
-
 def _build_prompt(
     day: date,
     sources: dict[str, SignSources],
     market_lines: list[str],
-    mixes: dict[str, str],
 ) -> str:
     lines = [
         f"今天是 {day.isoformat()}（星期{WEEKDAY_NAMES[day.weekday()]}），"
         "請用台灣繁體中文、輕鬆幽默的語氣，"
         f"為這些星座各寫一則今日運勢（純屬娛樂）：{'、'.join(sources)}。",
         "每個星座：overall 剛好兩句、不超過 70 字："
-        "第一句是一般的星座運勢（心情、人際、感情、健康或整體運，參考占星師的看法），"
-        "第二句才帶到工作，配合職位，要有幽默或反差（自嘲、誇張、吐槽都可以）。"
+        "第一句是一般的星座運勢（心情、人際、感情、健康或整體運），"
+        "第二句是今天的建議，要有幽默或反差（自嘲、誇張、吐槽都可以）。"
+        "內容只根據占星師的看法，不要自己加上讀者的職業、職位或公司情境。"
         f"wealth_stars 是 {MIN_STARS} 到 {MAX_STARS} 的財運星等，"
         "wealth_note 是 15 字以內的財運短評，語氣要跟星等一致（5 顆才能說大爆發），"
         "前面已經有「財運」兩字，不要再以「財運」開頭；可以拿今天股市開玩笑，"
@@ -105,9 +84,7 @@ def _build_prompt(
         "lucky_color 是一個幸運色。sign 照抄上面的星座名稱。",
         "各星座的星等要有高有低，不要全部一樣。",
         FRESHNESS_RULES,
-        WORKPLACE_CONTEXT,
         FRAMING_RULES,
-        *_role_lines(mixes),
         *_source_lines(sources),
     ]
     if market_lines:
@@ -152,9 +129,8 @@ def generate_horoscope(
     day: date,
     sources: dict[str, SignSources],
     market_lines: list[str],
-    mixes: dict[str, str] | None = None,
 ) -> list[SignFortune]:
-    prompt = _build_prompt(day, sources, market_lines, mixes or {})
+    prompt = _build_prompt(day, sources, market_lines)
     horoscope = ask_claude(prompt, Horoscope)
     if horoscope is None:
         return []
