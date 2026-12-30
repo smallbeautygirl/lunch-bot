@@ -138,3 +138,15 @@ def test_headline_with_an_impossible_date_is_skipped_not_fatal():
     listing = entry("a1", "天蠍座", "11.25~12.0") + entry("b2", "牡羊座", "11.25~12.01")
     articles = find_articles(listing, date(2026, 11, 26))
     assert list(articles) == ["牡羊座"]
+
+
+def test_weekly_header_with_spaces_and_a_year_end_week_is_still_read():
+    feed = (
+        "<rss><channel><item><title>【本週提醒】年末越是忙碌</title>"
+        "<pubDate>Mon, 28 Dec 2026 03:17:10 GMT</pubDate>"
+        "<description>【唐綺陽 12/28-1/3 星座運勢週報】&lt;br&gt;"
+        "【累的】牡羊&lt;br&gt;牡羊：工作瑣事需耐心</description></item></channel></rss>"
+    ).encode()
+    reading = find_reading(feed, date(2026, 12, 30))
+    assert reading is not None and reading.end == date(2027, 1, 3)
+    assert reading.signs["牡羊座"].tier == "累的"

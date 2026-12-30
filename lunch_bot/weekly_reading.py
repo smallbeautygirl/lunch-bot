@@ -24,7 +24,8 @@ logger = logging.getLogger(__name__)
 
 FEED_URL = "https://feed.firstory.me/rss/user/ckga7ibs77fgl0875bxwgl0y0"
 SOURCE_NAME = "唐綺陽星座週報（唐陽雞酒屋）"
-HEADER_PATTERN = re.compile(r"【唐綺陽(\d+)/(\d+)-(\d+)/(\d+)星座運勢週報】")
+# The 2026-12-28 notes read 「【唐綺陽 12/28-1/3 星座運勢週報】」, with spaces.
+HEADER_PATTERN = re.compile(r"【唐綺陽\s*(\d+)/(\d+)-(\d+)/(\d+)\s*星座運勢週報】")
 TIER_PATTERN = re.compile(r"【(累|穩|讚)的】")
 SIGN_LINE_PATTERN = re.compile(r"^\s*(\S{2})：(.+?)\s*$", re.MULTILINE)
 # The weekly notes spell it 魔羯; the bot uses 摩羯.
